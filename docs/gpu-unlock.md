@@ -46,6 +46,56 @@ El tope se puso también por temperatura y consumo, no solo por las caídas de b
 gana ~5 % de prefill largo (unos 2 s en una request de 115k) a cambio de 35–55 W más por placa
 en el prefill, más temperatura y, con la curva automática, más ruido de fans. No compensa.
 
+## Cómo reproducir las mediciones
+
+Datos crudos en `docs/data/gpu-unlock-2026-12-03/`: `baseline.jsonl` (antes del unlock, 250 W),
+`unlock250.jsonl`, `unlock-nolimit.jsonl` (salida de `scripts/bench-openai-timings.py`) y
+`power-nolimit.csv.gz` (`nvidia-smi` cada 500 ms durante la corrida sin tope: índice, W, MHz
+de SM, °C).
+
+Strata (desde la máquina de desarrollo, con Strata ocioso). Usar siempre el mismo snapshot de
+`docs/*.md` en antes y después, para que los prompts no cambien:
+
+```bash
+mkdir -p /tmp/docs-snap && cp docs/*.md /tmp/docs-snap/
+for r in 1 2; do
+  python3 scripts/bench-openai-timings.py http://octoserver.core.sied.ar:18080 \
+    huihui-qwen3.8-flash-next-abliterated-v2-ud-q4_k_xl run$r /tmp/resultado.jsonl /tmp/docs-snap
+done
+```
+
+Sin tope y vuelta a 250 W (en el host):
+
+```bash
+for i in 0 1 2 3; do nvidia-smi -i $i -pl "$(nvidia-smi -i $i --query-gpu=power.default_limit --format=csv,noheader,nounits)"; done
+nvidia-smi -pl 250
+```
+
+GEMM: `scripts/gemm-tensor-bench.cu`, con las instrucciones de compilación en la cabecera. Corre
+con Strata cargado si `n` entra en la VRAM libre (~1,6–3,4 GB por placa).
+
+## Instalación desde cero
+
+```bash
+# En la máquina de desarrollo: baja el driver 610.43.03 de NVIDIA solo para extraer firmware
+git clone https://github.com/Zagitta/gpu-unlock /tmp/gpu-unlock && cd /tmp/gpu-unlock
+make assets CACHE=/tmp/gu-cache
+ssh root@octoserver.core.sied.ar 'mkdir -p /usr/src/gpu-unlock-2.0.0 /usr/lib/firmware/gpu-unlock/610.43.03'
+scp kernel/gpu_unlock/*.[ch] kernel/gpu_unlock/{Kbuild,Makefile,dkms.conf} root@octoserver.core.sied.ar:/usr/src/gpu-unlock-2.0.0/
+scp /tmp/gu-cache/assets/*.bin root@octoserver.core.sied.ar:/usr/lib/firmware/gpu-unlock/610.43.03/
+scp packaging/boot/dracut.conf root@octoserver.core.sied.ar:/usr/lib/dracut/dracut.conf.d/gpu-unlock.conf
+
+# En el host
+dkms add gpu-unlock/2.0.0 && dkms install gpu-unlock/2.0.0 -k "$(uname -r)"
+dracut -f /boot/initramfs-$(uname -r).img "$(uname -r)"
+grubby --update-kernel=ALL --args="gpu_unlock.targets=all"
+curl -fsS -X POST localhost:8000/api/watchdog/maintenance -H 'Content-Type: application/json' -d '{"minutes": 20}'
+systemctl reboot
+```
+
+Con una versión nueva de gpu-unlock cambian `VERSION` y quizá la versión pinneada del driver
+(`NV` en su `Makefile`): ajustar las rutas.
+
 ## Instalación en prod
 
 - El firmware se generó en una máquina de desarrollo (`make assets`, que baja el driver 610.43.03
