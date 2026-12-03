@@ -73,6 +73,10 @@ a matching Spark measurement.
   decode unchanged and made long prompts only 3–6% faster, so the cap stays.
   The DFlash2 drafter beat MTP on short prompts but lost 5–8% decode on long
   ones, so MTP stays. [Results →](docs/strata-qwen.md)
+- **Unlocking the tensor cores helps prefill a little.** gpu-unlock doubles the
+  cards' FP16/BF16 matmul rate with FP32 accumulation (cuBLAS BF16: 100–116
+  TFLOPS), but Strata runs quantized weights: long-prompt prefill gains 3–9% and
+  decode is unchanged. It stays on. [Results →](docs/gpu-unlock.md)
 
 ## The hardware
 
@@ -286,6 +290,7 @@ OCTOFAN_MOCK=1 docker compose up --build
 - [Strata daily inference service](docs/strata-qwen.md)
 - [DeepSeek-V4.1-Flash with Project Maya](docs/maya-deepseek.md)
 - [Strata/Maya model swap with llama-swap](docs/model-swap.md)
+- [gpu-unlock tensor core unlock](docs/gpu-unlock.md)
 - [llama.cpp v1.0.0 vs Strata](docs/llamacpp-v1-vs-strata.md)
 - [GLM-5.3-Flash tuning and lessons](docs/glm53flash-benchmark.md)
 - [Qwen3.8-Flash-Next split benchmark](docs/qwen38flash-split-benchmark.md)
