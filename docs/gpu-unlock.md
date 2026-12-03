@@ -41,8 +41,10 @@ Strata 0.2.20 (Huihui Qwen3.8 Flash Next V2 `UD-Q4_K_XL`, MTP) con
 - Las respuestas empiezan igual que antes (temperatura 0; el caso código ya variaba entre
   corridas de la base por el nonce) y la aceptación de MTP no cambió.
 
-Decisión: **queda el unlock**. El tope de 250 W se mantiene, porque lo restaura
-`nvidia-power-limit.service` al arrancar; sacarlo es una decisión aparte (ver `strata-qwen.md`).
+Decisión: **queda el unlock y se mantiene el tope de 250 W** (`nvidia-power-limit.service`).
+El tope se puso también por temperatura y consumo, no solo por las caídas de bus. Sin tope se
+gana ~5 % de prefill largo (unos 2 s en una request de 115k) a cambio de 35–55 W más por placa
+en el prefill, más temperatura y, con la curva automática, más ruido de fans. No compensa.
 
 ## Instalación en prod
 
