@@ -45,6 +45,8 @@ o dejarlo sólo como registro histórico.
 
 ## Fase pendiente
 
+**Hecha el 2026-12-15:** ver [Qwen y DeepSeek Mix-256G](qwen-deepseek-models-archive.md). Lo que sigue es historico.
+
 Ahora queda pendiente únicamente el resto de `/opt/models-archive`:
 `UD-Q4_K_XL`, `Qwen3.8-Flash-Next-Uncensored-Q4_K_S` y `MTP` (y decidir si alguno queda
 caliente). Se mantienen calientes Maya (`DeepSeek-V4.1-Flash-1017-abliterated-GGUF`, 498 GiB),

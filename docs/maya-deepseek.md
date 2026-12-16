@@ -31,7 +31,7 @@ Layout en el host (`/opt/models-archive/DeepSeek-V4.1-Flash-1017-abliterated-GGU
 
 ```text
 Mix-128G/        shards GGUF + maya-ds4/ (el pack en uso)
-Mix-256G/        shards GGUF + maya-ds4/
+Mix-256G/        shards GGUF + maya-ds4/ (archivado en inference2 desde 2026-12-15)
 Engram-Q6_K/     tablas Engram de Maya
 dspark/          shards del drafter -> dspark.bin + dspark.json
 vision/          shard 1 + config.json -> vision.bin + vision.json
@@ -140,7 +140,8 @@ Primer pedido en frio con Mix-256G: 5,9 tok/s de prompt y 6,4 de generacion.
 - Decision: Mix-128G fue el servicio diario del 2026-11-16 al 19; desde el 19 el default vuelve a ser Strata (Qwen) y Maya se prende a pedido. Desde 2026-11-19 Strata y Maya se turnan
   con llama-swap segun el modelo que pida OpenCode (`docs/model-swap.md`); el controller vigila los dos
   (`strata.endpoints`) y solo reinicia el que esta corriendo.
-  Mix-256G queda en disco (`MAYA_CONFIG=maya-deepseek.json`).
+  Mix-256G se archivo en inference2 el 2026-12-15: restaurarlo
+  (`docs/qwen-deepseek-models-archive.md`) antes de usar `MAYA_CONFIG=maya-deepseek.json`.
 
 ## Versiones nuevas sin probar (2026-11-23)
 

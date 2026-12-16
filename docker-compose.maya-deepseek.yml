@@ -41,7 +41,8 @@ services:
       # Escribible: el pack (maya-ds4/) vive dentro de la carpeta del modelo.
       - ${MAYA_MODELS_DIR:-/opt/models-archive/DeepSeek-V4.1-Flash-1017-abliterated-GGUF}:/models
       # MAYA_CONFIG elige el pack: maya-deepseek-128g.json (Mix-128G, default: entra entero en VRAM+RAM)
-      # o maya-deepseek.json (Mix-256G: lee expertos del SSD, ~4x mas lento).
+      # o maya-deepseek.json (Mix-256G: lee expertos del SSD, ~4x mas lento;
+      # archivado en inference2: docs/qwen-deepseek-models-archive.md).
       - ./maya/${MAYA_CONFIG:-maya-deepseek-128g.json}:/config/maya-deepseek.json:ro
     ports:
       - "${MAYA_BIND:-0.0.0.0}:${MAYA_PORT:-18090}:8080"

@@ -51,6 +51,8 @@ Después se puede volver a usar `docker-compose.glm53flash.yml` (el compose mont
 
 ## Fase pendiente
 
+**Hecha el 2026-12-15:** ver [Qwen y DeepSeek Mix-256G](qwen-deepseek-models-archive.md). Lo que sigue es historico.
+
 Siguen calientes y sin mover: `DeepSeek-V4.1-Flash-1017-abliterated-GGUF` (Maya),
 `Huihui-Qwen38-abliterated-v2-UD-Q4_K_XL` (Strata) y `/opt/strata-test`.
 Pendiente para una próxima fase: el resto de `/opt/models-archive` (`UD-Q4_K_XL`,

@@ -258,7 +258,8 @@ Strata replaced it as the daily service on 2026-10-31, and Maya covers DeepSeek.
 - Never run it next to Strata or Maya: they all need the four GPUs.
 
 Other cold archives: GLM-5.3 models ([GLM models archive](docs/glm-models-archive.md)) and the
-legacy llama.cpp coder models ([llama.cpp models archive](docs/llamacpp-models-archive.md)).
+legacy llama.cpp coder models ([llama.cpp models archive](docs/llamacpp-models-archive.md)), and the unused
+Qwen3.8 Flash Next GGUFs plus DeepSeek Mix-256G ([Qwen and DeepSeek archive](docs/qwen-deepseek-models-archive.md)).
 
 ## Validation
 
@@ -300,6 +301,6 @@ OCTOFAN_MOCK=1 docker compose up --build
 - [Hardware mods](docs/hardware-mods.md)
 - [Watchdog and power-cycle decisions](docs/watchdog-power-cycle.md)
 - [NVMe drops and the worn pico ATX (2026-11-16 incident)](docs/incidente-2026-11-16-nvme-pico-atx.md)
-- Cold model archives: [Ollama store](docs/ollama-store-archive.md), [GLM models](docs/glm-models-archive.md), [llama.cpp models](docs/llamacpp-models-archive.md)
+- Cold model archives: [Ollama store](docs/ollama-store-archive.md), [GLM models](docs/glm-models-archive.md), [llama.cpp models](docs/llamacpp-models-archive.md), [Qwen and DeepSeek Mix-256G](docs/qwen-deepseek-models-archive.md)
 
 Most operating notes and benchmark write-ups are in Spanish; the README, architecture, operations and API docs are in English.

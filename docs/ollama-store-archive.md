@@ -95,6 +95,8 @@ RAID1 SMR no alcanzan la velocidad que necesita llama.cpp.
 
 ## Fase pendiente
 
+**Hecha el 2026-12-15:** ver [Qwen y DeepSeek Mix-256G](qwen-deepseek-models-archive.md). Lo que sigue es historico.
+
 La segunda fase ya ejecutada archiva los GLM en `/mnt/raid1hdd/archive/models-archive`
 (ver [GLM models archive](glm-models-archive.md)); la fase 3 archiva los coder legacy de
 `/opt/llamacpp/models` en `/mnt/raid1hdd/archive/llamacpp/models`
