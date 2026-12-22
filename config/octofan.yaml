@@ -1,5 +1,5 @@
 fans:
-  mode: manual
+  mode: auto
   min_percent: 10
   max_percent: 100
   manual_percent: 10
@@ -10,7 +10,7 @@ fans:
   intake_ramp_start_c: 30.0
   intake_full_speed_c: 40.0
   intake_critical_c: 45.0
-  exhaust_ramp_start_c: 30.0
+  exhaust_ramp_start_c: 34.0
   exhaust_full_speed_c: 45.0
   exhaust_critical_c: 50.0
   delta_ramp_start_c: 7.0

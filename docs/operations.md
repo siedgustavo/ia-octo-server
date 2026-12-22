@@ -326,7 +326,7 @@ and the hottest NVIDIA GPU, then uses the highest demand. Production uses these 
 | Signal | Quiet minimum | Curve maximum | Immediate critical |
 | --- | ---: | ---: | ---: |
 | Intake | <=30C at 10% | 40C at 100% | 45C |
-| Exhaust | <=30C at 10% | 45C at 100% | 50C |
+| Exhaust | <=34C at 10% | 45C at 100% | 50C |
 | Exhaust - intake | <=7C at 10% | 18C at 100% | 22C |
 | Hottest GPU | <=45C at 10% | 70C at 85% | 88C |
 
