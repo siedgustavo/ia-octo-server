@@ -320,8 +320,8 @@ firmware and includes resets from the HiveOS era of this board.
 
 ## Fan Control
 
-Auto mode calculates independent demand from intake, exhaust, their positive temperature delta
-and the hottest NVIDIA GPU, then uses the highest demand. Production uses these curves:
+Auto mode uses the highest demand from intake, exhaust, their positive temperature delta, GPU
+temperature and sustained GPU power. Production uses these curves:
 
 | Signal | Quiet minimum | Curve maximum | Immediate critical |
 | --- | ---: | ---: | ---: |
@@ -334,10 +334,17 @@ Between each pair of points, demand is interpolated linearly. Intake, exhaust an
 the full configured range. The GPU curve starts early because the middle GPU reached 80C and 95%
 onboard fan speed while the chassis target was only 34%. At 55C, 60C and 65C the GPU requests
 40%, 55% and 70% chassis fan speed respectively. The 85% cap applies from 70C to the critical
-threshold of 88C, which immediately requests 100%. Normal increases are limited by
-`max_step_percent` per poll;
-decreases use the slower `max_down_step_percent`. Changes within `target_deadband_percent` are
-ignored. Crossing any critical threshold immediately selects `max_percent` without slew limiting.
+threshold of 88C. Critical readings select `max_percent` without slew limiting once confirmed by
+`critical_confirm_samples`.
+
+The moderate GPU temperature curve activates after the hottest card stays above 45C for
+`gpu_ramp_delay_seconds` (90 seconds). At `gpu_ramp_bypass_c` (60C) the curve activates on the
+first reading and stays active while the cards cool toward 45C. The highest GPU board power
+has its own 90-second timer at `gpu_load_power_watts` (150 W), after which it requests
+`gpu_load_percent` (20%). The case temperature signals keep responding on every poll.
+
+Normal increases use `max_step_percent` per poll and decreases use `max_down_step_percent`.
+The deadband applies above the minimum so the fans can settle back to the quiet setting.
 
 Intake prefers BME280 No. 0 and exhaust prefers BME280 No. 1 or `Temperature No. 1`, with sane
 fallbacks. Temperatures below `-20C` or above `120C` are ignored. If the controller cannot be read
@@ -346,7 +353,7 @@ makes that transition immediate. GPU telemetry failure does not force full speed
 intake/exhaust sensors remain available.
 
 The API exposes the complete decision as `fan_control`. Prometheus exports pre-slew demands as
-`octofan_fan_control_target_percent{source="intake|exhaust|delta|gpu|combined"}`, shown in the Cooling
+`octofan_fan_control_target_percent{source="intake|exhaust|delta|gpu|gpu_load|combined"}`, shown in the Cooling
 dashboard's `Automatic Policy Demand` panel.
 
 To let the chassis fans settle at the lowest active speed while GPUs are idle, enable the GPU idle policy and set `min_percent` to the measured hardware floor:

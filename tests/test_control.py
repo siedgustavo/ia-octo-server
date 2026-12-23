@@ -1,6 +1,7 @@
 from octofan_controller.config import FanConfig
 from octofan_controller.control import (
     CriticalTemperatureGuard,
+    GpuFanRamp,
     calculate_fan_control_decision,
     calculate_target_fan_percent,
 )
@@ -99,6 +100,59 @@ def test_small_target_changes_are_absorbed_by_deadband():
     status = status_with_temps(intake=30.2, exhaust=23)
 
     assert calculate_target_fan_percent(status, cfg, 10) == 10
+
+
+def test_fans_settle_at_minimum_even_inside_deadband():
+    assert calculate_target_fan_percent(status_with_temps(), automatic_config(), 12) == 10
+
+
+def test_gpu_ramp_filters_bursts_and_keeps_thermal_and_power_timers_independent(monkeypatch):
+    cfg = automatic_config(
+        gpu_ramp_start_c=45, gpu_ramp_bypass_c=60, gpu_ramp_delay_seconds=90,
+        gpu_load_power_watts=150, gpu_load_percent=20,
+    )
+    ramp = GpuFanRamp()
+
+    def decide(seconds, temperature, watts):
+        monkeypatch.setattr("octofan_controller.control.monotonic", lambda: seconds)
+        nvidia = nvidia_with_temp(temperature)
+        nvidia.gpus[0].power_draw_watts = watts
+        return calculate_fan_control_decision(
+            status_with_temps(), cfg, 10, nvidia=nvidia, gpu_ramp=ramp
+        )
+
+    assert decide(0, 52, 200).target_percent == 10
+    assert decide(15, 52, 120).target_percent == 10
+    assert decide(30, 44, 20).target_percent == 10
+
+    for seconds in range(45, 135, 15):
+        assert decide(seconds, 44, 200).target_percent == 10
+    load = decide(135, 44, 200)
+    assert load.reason == "gpu_load"
+    assert load.raw_target_percent == load.gpu_load_target_percent == 20
+
+    for seconds in range(150, 240, 15):
+        assert decide(seconds, 55, 120).target_percent == 10
+    warm = decide(240, 55, 120)
+    assert warm.reason == "gpu"
+    assert warm.gpu_target_percent > 10
+
+    # A telemetry gap starts a new confirmation window.
+    assert decide(300, 55, 120).target_percent == 10
+    assert decide(315, 60, 120).target_percent == 18
+    assert decide(330, 55, 120).target_percent == 18
+    assert decide(345, 88, 120).target_percent == 100
+
+
+def test_gpu_confirmation_does_not_delay_chassis_cooling(monkeypatch):
+    cfg = automatic_config(gpu_ramp_start_c=45, gpu_ramp_delay_seconds=90)
+    monkeypatch.setattr("octofan_controller.control.monotonic", lambda: 0)
+    decision = calculate_fan_control_decision(
+        status_with_temps(intake=35, exhaust=36), cfg, 10,
+        nvidia=nvidia_with_temp(55), gpu_ramp=GpuFanRamp(),
+    )
+    assert decision.reason == "intake"
+    assert decision.target_percent == 18
 
 
 def test_critical_gpu_temperature_goes_immediately_to_full_speed():

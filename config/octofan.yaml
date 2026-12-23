@@ -20,6 +20,10 @@ fans:
   gpu_full_speed_c: 70.0
   gpu_critical_c: 88.0
   gpu_curve_max_percent: 85
+  gpu_ramp_delay_seconds: 90.0
+  gpu_ramp_bypass_c: 60.0
+  gpu_load_power_watts: 150.0
+  gpu_load_percent: 20
   ai_load_assist: false
   ai_load_boost_percent: 10
   fail_safe_percent: 100

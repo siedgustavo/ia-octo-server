@@ -74,6 +74,7 @@ def update_metrics(
             ("exhaust", fan_control.exhaust_target_percent),
             ("delta", fan_control.delta_target_percent),
             ("gpu", fan_control.gpu_target_percent),
+            ("gpu_load", fan_control.gpu_load_target_percent),
         ):
             fan_control_target.labels(source).set(value if value is not None else float("nan"))
     if status.version_cli is not None:

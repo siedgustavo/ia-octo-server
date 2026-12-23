@@ -15,6 +15,7 @@ from .cli import OctofanCli, percent_to_pwm
 from .config import AppConfig, DisplayConfig, WatchdogConfig, load_config, save_config
 from .control import (
     CriticalTemperatureGuard,
+    GpuFanRamp,
     calculate_fan_control_decision,
     clamp_active_fan_percent,
 )
@@ -100,8 +101,13 @@ class DisplayRenderRequest(BaseModel):
 
 
 async def poll_loop() -> None:
+    gpu_ramp = GpuFanRamp()
+    previous_fan_config = None
     while True:
         cfg: AppConfig = state["config"]
+        if cfg.fans != previous_fan_config:
+            gpu_ramp.reset()
+            previous_fan_config = cfg.fans.model_copy()
         status = await asyncio.to_thread(cli.status)
         llamacpp = await llamacpp_client.status(cfg.llamacpp)
         ollama = await ollama_client.status(cfg.ollama.base_url, cfg.ollama.enabled, cfg.ollama.timeout_seconds)
@@ -123,6 +129,7 @@ async def poll_loop() -> None:
             gpu_idle_stop_active,
             nvidia,
             critical_confirmed,
+            gpu_ramp,
         )
         target = fan_control.target_percent
         fan_ids = sorted(status.fans.keys()) if status.ok and status.fans else list(range(12))

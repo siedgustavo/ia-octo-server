@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from time import monotonic
 
 from .config import FanConfig
 from .nvidia import NvidiaStatus
@@ -17,6 +18,55 @@ class FanControlDecision:
     exhaust_target_percent: int | None = None
     delta_target_percent: int | None = None
     gpu_target_percent: int | None = None
+    gpu_load_target_percent: int | None = None
+
+
+@dataclass
+class GpuFanRamp:
+    warm_since: float | None = None
+    loaded_since: float | None = None
+    last_sample: float | None = None
+
+    def reset(self) -> None:
+        self.warm_since = self.loaded_since = self.last_sample = None
+
+    def apply(
+        self,
+        cfg: FanConfig,
+        nvidia: NvidiaStatus,
+        temperature: float,
+        thermal_target: int,
+    ) -> tuple[int, int | None]:
+        now = monotonic()
+        max_sample_gap = max(30, 3 * cfg.poll_interval_seconds)
+        if self.last_sample is not None and now - self.last_sample > max_sample_gap:
+            self.reset()
+        self.last_sample = now
+
+        self.warm_since = _active_since(temperature > cfg.gpu_ramp_start_c, self.warm_since, now)
+        bypass = cfg.gpu_ramp_bypass_c if cfg.gpu_ramp_bypass_c is not None else cfg.gpu_full_speed_c
+        if temperature >= bypass:
+            # Keep following the normal curve while the GPU cools after crossing the bypass.
+            self.warm_since = now - cfg.gpu_ramp_delay_seconds
+        elif self.warm_since is not None and now - self.warm_since < cfg.gpu_ramp_delay_seconds:
+            thermal_target = cfg.min_percent
+
+        load_threshold = cfg.gpu_load_power_watts
+        loaded = load_threshold is not None and any(
+            gpu.power_draw_watts is not None and gpu.power_draw_watts >= load_threshold
+            for gpu in nvidia.gpus
+        )
+        self.loaded_since = _active_since(loaded, self.loaded_since, now)
+        load_target = None
+        if self.loaded_since is not None and now - self.loaded_since >= cfg.gpu_ramp_delay_seconds:
+            load_target = max(cfg.min_percent, min(cfg.gpu_curve_max_percent, cfg.gpu_load_percent))
+        return thermal_target, load_target
+
+
+def _active_since(active: bool, since: float | None, now: float) -> float | None:
+    if not active:
+        return None
+    return since if since is not None else now
 
 
 @dataclass
@@ -69,8 +119,11 @@ def calculate_fan_control_decision(
     gpu_idle_stop_active: bool = False,
     nvidia: NvidiaStatus | None = None,
     critical_confirmed: bool = True,
+    gpu_ramp: GpuFanRamp | None = None,
 ) -> FanControlDecision:
     if not status.ok:
+        if gpu_ramp is not None:
+            gpu_ramp.reset()
         if cfg.mode == "manual":
             target = clamp_active_fan_percent(cfg.manual_percent, cfg)
             return FanControlDecision(target, target, "manual")
@@ -110,12 +163,19 @@ def calculate_fan_control_decision(
         cfg,
         cfg.gpu_curve_max_percent,
     )
+    gpu_load_target = None
+    if gpu_ramp is not None:
+        if cfg.mode == "auto" and nvidia is not None and max_gpu_temp is not None and gpu_target is not None:
+            gpu_target, gpu_load_target = gpu_ramp.apply(cfg, nvidia, max_gpu_temp, gpu_target)
+        else:
+            gpu_ramp.reset()
 
     candidates = {
         "intake": intake_target,
         "exhaust": exhaust_target,
         "delta": delta_target,
         "gpu": gpu_target,
+        "gpu_load": gpu_load_target,
     }
     available = {name: target for name, target in candidates.items() if target is not None}
     if cfg.mode == "manual":
@@ -165,6 +225,7 @@ def calculate_fan_control_decision(
         exhaust_target_percent=exhaust_target,
         delta_target_percent=delta_target,
         gpu_target_percent=gpu_target,
+        gpu_load_target_percent=gpu_load_target,
     )
 
 
@@ -215,7 +276,7 @@ def _temperature_curve_target(
 
 def _slew_target(raw_target: int, previous_percent: int | None, cfg: FanConfig) -> int:
     previous = previous_percent if previous_percent is not None else cfg.min_percent
-    if abs(raw_target - previous) <= cfg.target_deadband_percent:
+    if raw_target != cfg.min_percent and abs(raw_target - previous) <= cfg.target_deadband_percent:
         return clamp_active_fan_percent(previous, cfg)
     if raw_target > previous:
         return min(raw_target, previous + cfg.max_step_percent)
