@@ -321,27 +321,31 @@ firmware and includes resets from the HiveOS era of this board.
 ## Fan Control
 
 Auto mode uses the highest demand from intake, exhaust, their positive temperature delta, GPU
-temperature and sustained GPU power. Production uses these curves:
+core and GPU memory temperature. Production uses these curves:
 
-| Signal | Quiet minimum | Curve maximum | Immediate critical |
+| Signal | Quiet minimum | Curve maximum | Critical threshold |
 | --- | ---: | ---: | ---: |
 | Intake | <=30C at 10% | 40C at 100% | 45C |
 | Exhaust | <=34C at 10% | 45C at 100% | 50C |
 | Exhaust - intake | <=7C at 10% | 18C at 100% | 22C |
-| Hottest GPU | <=45C at 10% | 70C at 85% | 88C |
+| Hottest GPU core | <=65C at 10% | 75C at 85% | 80C |
+| Hottest GPU memory | <=80C at 10% | 90C at 85% | 95C |
 
-Between each pair of points, demand is interpolated linearly. Intake, exhaust and delta can request
-the full configured range. The GPU curve starts early because the middle GPU reached 80C and 95%
-onboard fan speed while the chassis target was only 34%. At 55C, 60C and 65C the GPU requests
-40%, 55% and 70% chassis fan speed respectively. The 85% cap applies from 70C to the critical
-threshold of 88C. Critical readings select `max_percent` without slew limiting once confirmed by
-`critical_confirm_samples`.
+Between each pair of points, demand is interpolated linearly. Critical readings select
+`max_percent` without slew limiting once confirmed by `critical_confirm_samples`.
 
-The moderate GPU temperature curve activates after the hottest card stays above 45C for
-`gpu_ramp_delay_seconds` (90 seconds). At `gpu_ramp_bypass_c` (60C) the curve activates on the
-first reading and stays active while the cards cool toward 45C. The highest GPU board power
-has its own 90-second timer at `gpu_load_power_watts` (150 W), after which it requests
-`gpu_load_percent` (20%). The case temperature signals keep responding on every poll.
+The moderate GPU core curve activates after the hottest card stays above 65C for
+`gpu_ramp_delay_seconds` (90 seconds). At `gpu_ramp_bypass_c` (70C) the curve activates on the
+first reading and stays active while the cards cool toward 65C. The GPU memory and case
+temperature signals respond on every poll. Production leaves the optional board-power
+demand disabled because core and memory readings directly measure the need for cooling.
+
+The four cards report 83C as their factory core target and 93C as their maximum operating
+temperature. The chassis aims for a sustained core temperature at or below 75C and a memory
+sensor reading at or below 90C. Micron's 95C commercial rating in the MT61K256M32 datasheet
+refers to the package surface (Tc). The controller reads an internal memory sensor.
+[NVIDIA System Management Interface](https://docs.nvidia.com/deploy/nvidia-smi/)
+[Micron GDDR6X datasheet](https://pdf.data.kynix.com/r/datasheets/87f1f39d9f58fc764ec25503a6b05b7c.pdf#page=1)
 
 Normal increases use `max_step_percent` per poll and decreases use `max_down_step_percent`.
 The deadband applies above the minimum so the fans can settle back to the quiet setting.
@@ -353,7 +357,7 @@ makes that transition immediate. GPU telemetry failure does not force full speed
 intake/exhaust sensors remain available.
 
 The API exposes the complete decision as `fan_control`. Prometheus exports pre-slew demands as
-`octofan_fan_control_target_percent{source="intake|exhaust|delta|gpu|gpu_load|combined"}`, shown in the Cooling
+`octofan_fan_control_target_percent{source="intake|exhaust|delta|gpu|gpu_memory|gpu_load|combined"}`, shown in the Cooling
 dashboard's `Automatic Policy Demand` panel.
 
 To let the chassis fans settle at the lowest active speed while GPUs are idle, enable the GPU idle policy and set `min_percent` to the measured hardware floor:

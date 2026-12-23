@@ -31,6 +31,9 @@ class FanConfig(BaseModel):
     gpu_curve_max_percent: int = Field(default=40, ge=1, le=100)
     gpu_ramp_delay_seconds: float = Field(default=0.0, ge=0.0, le=600.0)
     gpu_ramp_bypass_c: float | None = Field(default=None, ge=0.0, le=120.0)
+    gpu_memory_ramp_start_c: float | None = Field(default=None, ge=0.0, le=120.0)
+    gpu_memory_full_speed_c: float = Field(default=90.0, ge=0.0, le=120.0)
+    gpu_memory_critical_c: float = Field(default=95.0, ge=0.0, le=120.0)
     gpu_load_power_watts: float | None = Field(default=None, gt=0.0, le=1000.0)
     gpu_load_percent: int = Field(default=20, ge=1, le=100)
     ai_load_assist: bool = True
@@ -64,6 +67,10 @@ class FanConfig(BaseModel):
             self.gpu_ramp_start_c < self.gpu_ramp_bypass_c <= self.gpu_full_speed_c
         ):
             raise ValueError("gpu_ramp_bypass_c must be above ramp start and at most full speed")
+        if self.gpu_memory_ramp_start_c is not None and not (
+            self.gpu_memory_ramp_start_c < self.gpu_memory_full_speed_c <= self.gpu_memory_critical_c
+        ):
+            raise ValueError("GPU memory temperatures must satisfy ramp_start < full_speed <= critical")
         return self
 
 

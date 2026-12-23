@@ -155,6 +155,37 @@ def test_gpu_confirmation_does_not_delay_chassis_cooling(monkeypatch):
     assert decision.target_percent == 18
 
 
+def test_gpu_memory_requests_cooling_even_when_the_core_is_cool():
+    cfg = automatic_config(gpu_memory_ramp_start_c=80, gpu_curve_max_percent=85)
+    nvidia = nvidia_with_temp(55)
+    nvidia.gpus[0].temperature_memory_c = 88
+    decision = calculate_fan_control_decision(
+        status_with_temps(), cfg, 10, gpu_idle_stop_active=True, nvidia=nvidia
+    )
+    assert decision.reason == "gpu_memory"
+    assert decision.gpu_memory_target_percent == 70
+    assert decision.target_percent == 18
+
+    nvidia.gpus[0].temperature_memory_c = 95
+    state = CriticalTemperatureGuard()
+    status = status_with_temps()
+    assert not state.observe(status, cfg, nvidia)
+    assert state.observe(status, cfg, nvidia)
+    decision = calculate_fan_control_decision(status, cfg, 18, nvidia=nvidia)
+    assert decision.reason == "critical_gpu_memory"
+    assert decision.target_percent == 100
+
+
+def test_gpu_memory_missing_or_invalid_keeps_the_core_curve():
+    cfg = automatic_config(gpu_memory_ramp_start_c=80, gpu_ramp_start_c=65)
+    nvidia = nvidia_with_temp(78)
+    for memory in (None, -60, 281):
+        nvidia.gpus[0].temperature_memory_c = memory
+        decision = calculate_fan_control_decision(status_with_temps(), cfg, 10, nvidia=nvidia)
+        assert decision.gpu_memory_target_percent is None
+        assert decision.reason == "gpu"
+
+
 def test_critical_gpu_temperature_goes_immediately_to_full_speed():
     decision = calculate_fan_control_decision(
         status_with_temps(), automatic_config(), 10, nvidia=nvidia_with_temp(88)

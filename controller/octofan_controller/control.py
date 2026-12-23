@@ -19,6 +19,7 @@ class FanControlDecision:
     delta_target_percent: int | None = None
     gpu_target_percent: int | None = None
     gpu_load_target_percent: int | None = None
+    gpu_memory_target_percent: int | None = None
 
 
 @dataclass
@@ -149,12 +150,22 @@ def calculate_fan_control_decision(
     )
 
     gpu_temperatures = []
+    gpu_memory_target = None
     if nvidia is not None and nvidia.ok:
         gpu_temperatures = [
             gpu.temperature_gpu_c
             for gpu in nvidia.gpus
             if is_sane_temperature(gpu.temperature_gpu_c)
         ]
+        if cfg.gpu_memory_ramp_start_c is not None:
+            hottest_memory = max(
+                (gpu.temperature_memory_c for gpu in nvidia.gpus if is_sane_temperature(gpu.temperature_memory_c)),
+                default=None,
+            )
+            gpu_memory_target = _temperature_curve_target(
+                hottest_memory, cfg.gpu_memory_ramp_start_c, cfg.gpu_memory_full_speed_c,
+                cfg, cfg.gpu_curve_max_percent,
+            )
     max_gpu_temp = max(gpu_temperatures, default=None)
     gpu_target = _temperature_curve_target(
         max_gpu_temp,
@@ -176,6 +187,7 @@ def calculate_fan_control_decision(
         "delta": delta_target,
         "gpu": gpu_target,
         "gpu_load": gpu_load_target,
+        "gpu_memory": gpu_memory_target,
     }
     available = {name: target for name, target in candidates.items() if target is not None}
     if cfg.mode == "manual":
@@ -190,6 +202,7 @@ def calculate_fan_control_decision(
             exhaust_target_percent=exhaust_target,
             delta_target_percent=delta_target,
             gpu_target_percent=gpu_target,
+            gpu_memory_target_percent=gpu_memory_target,
         )
     if not available:
         target = calculate_fail_safe_target(cfg, previous_percent)
@@ -207,7 +220,7 @@ def calculate_fan_control_decision(
         raw_target = cfg.max_percent
         target = cfg.max_percent
         reason = "critical_" + critical_source
-    elif gpu_idle_stop_active:
+    elif gpu_idle_stop_active and (gpu_memory_target is None or gpu_memory_target <= cfg.min_percent):
         raw_target = clamp_active_fan_percent(cfg.gpu_idle_stop_percent, cfg)
         target = raw_target
         reason = "gpu_idle"
@@ -226,6 +239,7 @@ def calculate_fan_control_decision(
         delta_target_percent=delta_target,
         gpu_target_percent=gpu_target,
         gpu_load_target_percent=gpu_load_target,
+        gpu_memory_target_percent=gpu_memory_target,
     )
 
 
@@ -252,6 +266,12 @@ def critical_temperature_source(
             for gpu in nvidia.gpus
         ):
             return "gpu"
+        if cfg.gpu_memory_ramp_start_c is not None and any(
+            is_sane_temperature(gpu.temperature_memory_c)
+            and gpu.temperature_memory_c >= cfg.gpu_memory_critical_c
+            for gpu in nvidia.gpus
+        ):
+            return "gpu_memory"
     return None
 
 

@@ -16,14 +16,16 @@ fans:
   delta_ramp_start_c: 7.0
   delta_full_speed_c: 18.0
   delta_critical_c: 22.0
-  gpu_ramp_start_c: 45.0
-  gpu_full_speed_c: 70.0
-  gpu_critical_c: 88.0
+  gpu_ramp_start_c: 65.0
+  gpu_full_speed_c: 75.0
+  gpu_critical_c: 80.0
   gpu_curve_max_percent: 85
   gpu_ramp_delay_seconds: 90.0
-  gpu_ramp_bypass_c: 60.0
-  gpu_load_power_watts: 150.0
-  gpu_load_percent: 20
+  gpu_ramp_bypass_c: 70.0
+  gpu_memory_ramp_start_c: 80.0
+  gpu_memory_full_speed_c: 90.0
+  gpu_memory_critical_c: 95.0
+  gpu_load_power_watts: null
   ai_load_assist: false
   ai_load_boost_percent: 10
   fail_safe_percent: 100
