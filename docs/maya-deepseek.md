@@ -1,5 +1,48 @@
 # DeepSeek-V4.1-Flash abliterado con Project Maya
 
+## Configuración del 1214
+
+El Compose configura DeepSeek-V4.1-Flash-1214 de OrcaRouter (Mix-128G) con Maya
+`project-maya:1.2.42-cuda13`, compilado para SM 86. Conserva el ID de API
+`deepseek-v4.1-flash-abliterated` y el contexto nativo de 1.048.576 tokens.
+Llama-swap sigue siendo el único que alterna entre Strata y Maya desde OpenCode.
+
+Los archivos del 1214 viven en `/opt/models-archive/DeepSeek-V4.1-Flash-1214-abliterated-GGUF/`.
+`scripts/download-maya-deepseek-1214.sh` baja los cuatro shards del modelo;
+`scripts/download-maya-deepseek-1214-side.sh` baja las tablas Engram Q6_K, el drafter y visión.
+El pack debe escribirse desde el contenedor con el volumen en `/models`, ya que el
+manifiesto registra la ruta absoluta del modelo:
+
+```bash
+D=/opt/models-archive/DeepSeek-V4.1-Flash-1214-abliterated-GGUF
+N=DeepSeek-V4.1-Flash-1214-abliterated-Mix-128G
+docker run --rm -v "$D:/models" --entrypoint /opt/maya/.venv/bin/python \
+  project-maya:1.2.42-cuda13 /opt/maya/tools/ds4/pack_gguf.py \
+  --model /models/Mix-128G --engram /models/Engram-Q6_K \
+  --vision /models/vision --drafter /models/dspark/dspark-xs2.json \
+  --shards "$N"-0000{1,3,4,5}-of-00005.gguf --without "$N"-00002-of-00005.gguf
+```
+
+### Prueba en octoserver (2026-12-25)
+
+Comparación por llama-swap (`:18100`) en las mismas 4 RTX 3090 y sin caché de prefijo.
+Son pruebas de rendimiento y funcionamiento, no un benchmark de calidad del modelo.
+
+| Medición | 1017 / Maya 1.1.65 | 1214 / Maya 1.2.42 |
+|---|---:|---:|
+| Primer pedido al pasar de Qwen a DeepSeek | 55,5 s | 58,7 s |
+| Generación de código, mediana de 3 pedidos (tok/s) | 54,6 | 54,4 |
+| Lectura del prompt de ~9,4k tokens (tok/s) | 1559 | 1434 |
+| Lectura del prompt de ~32,3k tokens (tok/s) | 2260 | 2174 |
+| Visión: identificar el color de un PNG | correcta | correcta |
+
+El 1214 recuperó el dato buscado en ambos prompts largos. Maya anunció contexto de
+1.048.576 tokens e imágenes habilitadas; no se midió la ventana completa. Volver a Qwen
+por el mismo proxy tardó 156 s y Strata quedó `healthy`. Sin cambios a llama-swap ni a
+los IDs de modelo. Datos crudos: `.logs/rollout-1214/results.jsonl` en la carpeta del 1214.
+
+## Historial: 1017
+
 Prueba de [Project Maya](https://github.com/mw00/project-maya) (fork de Strata + llama.cpp para MoE grandes,
 motor `maya-ds4` para DeepSeek) con el DeepSeek-V4.1-Flash-1017 abliterado de orcarouter, soportado de forma
 nativa por Maya desde v1.1.6x (`--ds4-quant abliterated`).
