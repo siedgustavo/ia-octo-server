@@ -17,12 +17,21 @@ Copia con rsync a 59 MB/s: 36 archivos, 468,5 GB. SHA-256 de los 36 iguales en o
 borrar; lista en `SHA256SUMS-2026-12-15` del destino. Octoserver pasó de 1008 GB a 573 GB usados.
 El RAID1 es un espejo local, no un backup remoto.
 
+## DeepSeek 1017 Mix-128G (2026-12-25)
+
+Después de activar y probar el 1214, se copiaron al mismo destino las carpetas
+`Mix-128G`, `Engram-Q6_K`, `dspark` y `vision` del 1017 (unos 280 GiB en total).
+Los 44 archivos pasaron la verificación SHA-256. El manifiesto es
+`SHA256SUMS-deepseek-1017-2026-12-25` en la raíz del archivo de inference2.
+La copia en octoserver se conserva por ahora; Maya ya usa el 1214.
+
 ## Qué sigue en octoserver
 
 - `Huihui-Qwen38-abliterated-v2-UD-Q4_K_XL` y `/opt/strata-test` (Strata).
 - `UD-Q4_K_XL/mmproj-F16.gguf`: **no borrar**, Strata lo monta para visión. También hay copia en el archivo.
-- `DeepSeek-V4.1-Flash-1017-abliterated-GGUF/{Mix-128G,Engram-Q6_K,dspark,vision}` (Maya). El pack de Mix-256G
-  también necesita `Engram-Q6_K`, `dspark` y `vision`, que **no** están en el archivo.
+- `DeepSeek-V4.1-Flash-1214-abliterated-GGUF` es el modelo actual de Maya. La copia local del 1017 queda
+  como respaldo. Si se restaura el Mix-256G del 1017, usar también `Engram-Q6_K`, `dspark` y `vision` del 1017
+  que ahora están en inference2.
 
 ## Restauración
 
