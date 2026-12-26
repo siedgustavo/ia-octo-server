@@ -23,15 +23,15 @@ Después de activar y probar el 1214, se copiaron al mismo destino las carpetas
 `Mix-128G`, `Engram-Q6_K`, `dspark` y `vision` del 1017 (unos 280 GiB en total).
 Los 44 archivos pasaron la verificación SHA-256. El manifiesto es
 `SHA256SUMS-deepseek-1017-2026-12-25` en la raíz del archivo de inference2.
-La copia en octoserver se conserva por ahora; Maya ya usa el 1214.
+El 2026-12-26 se retiraron esas cuatro carpetas del octoserver y se liberaron 278 GiB.
+Maya ya usa el 1214.
 
 ## Qué sigue en octoserver
 
 - `Huihui-Qwen38-abliterated-v2-UD-Q4_K_XL` y `/opt/strata-test` (Strata).
 - `UD-Q4_K_XL/mmproj-F16.gguf`: **no borrar**, Strata lo monta para visión. También hay copia en el archivo.
-- `DeepSeek-V4.1-Flash-1214-abliterated-GGUF` es el modelo actual de Maya. La copia local del 1017 queda
-  como respaldo. Si se restaura el Mix-256G del 1017, usar también `Engram-Q6_K`, `dspark` y `vision` del 1017
-  que ahora están en inference2.
+- `DeepSeek-V4.1-Flash-1214-abliterated-GGUF` es el modelo actual de Maya. Para restaurar cualquiera de los
+  Mix del 1017, copiar también `Engram-Q6_K`, `dspark` y `vision` del 1017 desde inference2.
 
 ## Restauración
 
